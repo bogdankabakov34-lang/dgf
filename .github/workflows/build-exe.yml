@@ -24,27 +24,27 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Build StreamPulse.exe
+      - name: Install dependencies & Build Electron Portable EXE
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
           Set-Location streamhub
-          npx --yes @yao-pkg/pkg . --targets node20-win-x64 --output ../dist/StreamPulse.exe
+          npm install
+          npx electron-builder --win portable --x64
 
       - name: Upload EXE Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StreamPulse-Windows-x64
-          path: dist/StreamPulse.exe
+          name: StreamPulse-Desktop-Windows-x64
+          path: dist/StreamPulse-1.0.0.exe
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: streampulse-v1.0.0
-          name: StreamPulse v1.0.0 (Windows EXE)
+          name: StreamPulse v1.0.0 (Desktop EXE)
           body: |
-            Автоматическая сборка **StreamPulse.exe** для Windows x64.
-            При запуске поднимается локальный сервер и автоматически открывается браузер.
-          files: dist/StreamPulse.exe
+            Полноценное портативное десктопное приложение **StreamPulse** на базе Electron (без консоли и установки).
+            Встроенный локальный сервер для OBS Browser Source запускается автоматически в фоне.
+          files: dist/StreamPulse-1.0.0.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
