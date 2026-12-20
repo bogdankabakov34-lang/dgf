@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamPulse — Комбайн для Twitch-стриминга</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- OBS Overlay Root (shown only when ?overlay=... is present) -->
+  <div id="overlay-root" class="overlay-root hidden"></div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+            <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">StreamPulse</span>
+          <span class="brand-sub">Twitch Studio Hub</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="dashboard">
+          <span class="nav-icon">📊</span><span>Обзор</span>
+        </button>
+        <button class="nav-item" data-tab="timer">
+          <span class="nav-icon">⏱️</span><span>Таймер / Сабатон</span>
+        </button>
+        <button class="nav-item" data-tab="chat">
+          <span class="nav-icon">💬</span><span>Чат Twitch</span>
+        </button>
+        <button class="nav-item" data-tab="alerts">
+          <span class="nav-icon">🔔</span><span>Оповещения</span>
+        </button>
+        <button class="nav-item" data-tab="goals">
+          <span class="nav-icon">🎯</span><span>Цели и Опросы</span>
+        </button>
+        <button class="nav-item" data-tab="soundboard">
+          <span class="nav-icon">🔊</span><span>Звуки и Строка</span>
+        </button>
+        <button class="nav-item" data-tab="obs">
+          <span class="nav-icon">🎥</span><span>OBS Виджеты</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="stream-status-card">
+          <div class="status-row">
+            <span id="live-dot" class="live-dot"></span>
+            <span id="live-label" class="live-label">ЭФИР (ДЕМО)</span>
+            <button id="toggle-live-btn" class="btn-mini">Стоп</button>
+          </div>
+          <div class="status-metrics">
+            <span>👁️ <strong id="sidebar-viewers">142</strong></span>
+            <span>❤️ <strong id="sidebar-followers">1 284</strong></span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="page-title">Обзор студии</h1>
+          <span id="clock-display" class="pill">--:--:--</span>
+        </div>
+        <div class="topbar-right">
+          <label class="toggle-chip" title="Автоматические демо-события в чате и оповещениях">
+            <input type="checkbox" id="sim-toggle" checked />
+            <span>Демо-симулятор</span>
+          </label>
+          <div class="volume-control">
+            <span>🔊</span>
+            <input type="range" id="master-volume" min="0" max="1" step="0.05" value="0.6" />
+          </div>
+          <button id="quick-test-alert" class="btn btn-primary">
+            ⚡ Тест алерта
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Alert Banner Preview Stage -->
+      <div id="stage-alert-host" class="stage-alert-host"></div>
+
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Таймер стрима</span>
+            <span id="dash-timer" class="stat-value mono">01:30:00</span>
+            <span id="dash-timer-state" class="stat-sub">На паузе</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Зрители онлайн</span>
+            <span id="dash-viewers" class="stat-value">142</span>
+            <span class="stat-sub accent">+12% за час</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Новые фолловеры</span>
+            <span id="dash-follows" class="stat-value">18</span>
+            <span class="stat-sub">За текущий эфир</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Донаты за стрим</span>
+            <span id="dash-donates" class="stat-value">3 450 ₽</span>
+            <span class="stat-sub accent">Цель: 5 000 ₽</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Mini Timer Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2>⏱️ Быстрый таймер</h2>
+              <button class="btn-link" data-jump="timer">Настроить →</button>
+            </div>
+            <div class="dash-timer-box">
+              <div id="dash-timer-big" class="timer-display timer-neon">01:30:00</div>
+              <div class="btn-row">
+                <button class="btn btn-primary" data-timer-action="start">▶ Старт</button>
+                <button class="btn" data-timer-action="pause">⏸ Пауза</button>
+                <button class="btn" data-timer-action="reset">↺ Сброс</button>
+                <button class="btn btn-ghost" data-timer-add="300">+5 мин</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Goal Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2>🎯 Цель стрима</h2>
+              <button class="btn-link" data-jump="goals">Изменить →</button>
+            </div>
+            <div class="goal-widget">
+              <div class="goal-meta">
+                <span id="dash-goal-title">Сбор на новый микрофон</span>
+                <span id="dash-goal-nums">3 450 / 5 000 ₽</span>
+              </div>
+              <div class="progress-track">
+                <div id="dash-goal-fill" class="progress-fill" style="width: 69%"></div>
+              </div>
+              <div class="btn-row mt-12">
+                <button class="btn btn-sm" data-goal-add="100">+100 ₽</button>
+                <button class="btn btn-sm" data-goal-add="500">+500 ₽</button>
+                <button class="btn btn-sm btn-ghost" data-goal-add="-100">-100 ₽</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Chat Card -->
+          <div class="card span-2-row">
+            <div class="card-header">
+              <h2>💬 Живой чат</h2>
+              <button class="btn-link" data-jump="chat">Открыть полностью →</button>
+            </div>
+            <div id="dash-chat-list" class="chat-feed compact"></div>
+            <form id="dash-chat-form" class="chat-input-row">
+              <input type="text" placeholder="Написать в чат (попробуйте !dice, !timer, !social)..." />
+              <button type="submit" class="btn btn-primary">Отправить</button>
+            </form>
+          </div>
+
+          <!-- Recent Alerts Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2>🔔 Последние события</h2>
+              <button class="btn-link" data-jump="alerts">Все алерты →</button>
+            </div>
+            <ul id="dash-events-list" class="events-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TIMER -->
+      <section id="tab-timer" class="tab-panel">
+        <div class="card timer-studio-card">
+          <div class="card-header">
+            <h2>Таймер и Сабатон</h2>
+            <div class="segmented" id="timer-mode-group">
+              <button class="seg-btn active" data-mode="countdown">Обратный отсчёт</button>
+              <button class="seg-btn" data-mode="stopwatch">Секундомер</button>
+              <button class="seg-btn" data-mode="subathon">Сабатон</button>
+            </div>
+          </div>
+
+          <div class="timer-stage">
+            <div id="main-timer-display" class="timer-display xl timer-neon">01:30:00</div>
+            <div id="main-timer-subtitle" class="timer-subtitle">Режим: Обратный отсчёт</div>
+          </div>
+
+          <div class="btn-row center">
+            <button id="t-start" class="btn btn-primary btn-lg">▶ Старт</button>
+            <button id="t-pause" class="btn btn-lg">⏸ Пауза</button>
+            <button id="t-reset" class="btn btn-lg">↺ Сброс</button>
+          </div>
+
+          <div class="btn-row center mt-16">
+            <button class="btn" data-timer-add="-60">-1 мин</button>
+            <button class="btn" data-timer-add="60">+1 мин</button>
+            <button class="btn" data-timer-add="300">+5 мин</button>
+            <button class="btn" data-timer-add="600">+10 мин</button>
+            <button class="btn" data-timer-add="1800">+30 мин</button>
+          </div>
+
+          <div class="form-grid mt-24">
+            <div class="field">
+              <label>Установить время (ЧЧ:ММ:СС или минуты)</label>
+              <div class="inline-field">
+                <input type="number" id="custom-minutes" min="1" max="1440" value="90" />
+                <button id="set-custom-time" class="btn">Применить (мин)</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Стиль отображения</label>
+              <select id="timer-style-select">
+                <option value="timer-neon">Неон Twitch (Фиолетовый)</option>
+                <option value="timer-cyber">Киберпанк (Циан/Розовый)</option>
+                <option value="timer-minimal">Минимализм (Белый)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Авто-время за фолловинг (Сабатон, сек)</label>
+              <input type="number" id="subathon-follow-sec" min="0" value="60" />
+            </div>
+            <div class="field">
+              <label>Авто-время за подписку (Сабатон, сек)</label>
+              <input type="number" id="subathon-sub-sec" min="0" value="300" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: CHAT -->
+      <section id="tab-chat" class="tab-panel">
+        <div class="chat-layout">
+          <div class="card chat-main-card">
+            <div class="card-header">
+              <h2>💬 Чат канала <span id="chat-channel-badge" class="pill accent">demo_channel</span></h2>
+              <div class="btn-row">
+                <button id="chat-clear-btn" class="btn btn-sm btn-ghost">Очистить</button>
+                <button id="chat-pause-btn" class="btn btn-sm">Пауза прокрутки</button>
+              </div>
+            </div>
+            <div id="full-chat-list" class="chat-feed full"></div>
+            <form id="full-chat-form" class="chat-input-row">
+              <select id="chat-role-select" class="role-select">
+                <option value="broadcaster">Стример</option>
+                <option value="mod">Модератор</option>
+                <option value="vip">VIP</option>
+                <option value="sub">Саб</option>
+                <option value="viewer">Зритель</option>
+              </select>
+              <input type="text" id="full-chat-input" placeholder="Сообщение или команда (!timer, !dice, !social, !quote, !help)..." />
+              <button type="submit" class="btn btn-primary">Отправить</button>
+            </form>
+          </div>
+
+          <div class="card chat-side-card">
+            <h3>Подключение к Twitch IRC</h3>
+            <p class="muted">Можно подключиться анонимно к любому публичному каналу Twitch (только чтение).</p>
+            <div class="field">
+              <label>Имя канала Twitch</label>
+              <input type="text" id="twitch-channel-input" placeholder="например: shroud" />
+            </div>
+            <div class="btn-row mt-12">
+              <button id="connect-twitch-btn" class="btn btn-primary">Подключиться</button>
+              <button id="disconnect-twitch-btn" class="btn btn-ghost">Демо-режим</button>
+            </div>
+            <div id="twitch-conn-status" class="conn-status mt-12">Статус: Демо-режим</div>
+
+            <hr class="divider" />
+            <h3>Команды бота</h3>
+            <ul class="cmd-list">
+              <li><code>!timer</code> — текущее время таймера</li>
+              <li><code>!dice</code> — бросить кубик (1–6)</li>
+              <li><code>!social</code> — ссылки на соцсети</li>
+              <li><code>!quote</code> — случайная фраза стримера</li>
+              <li><code>!help</code> — список команд</li>
+            </ul>
+
+            <hr class="divider" />
+            <div class="field">
+              <label>Размер шрифта чата: <span id="chat-font-val">14px</span></label>
+              <input type="range" id="chat-font-range" min="12" max="22" value="14" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ALERTS -->
+      <section id="tab-alerts" class="tab-panel">
+        <div class="alerts-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>⚡ Запуск тестовых оповещений</h2>
+            </div>
+            <p class="muted">Каждый алерт проигрывает анимацию, синтезированный звук и добавляется в оверлей OBS.</p>
+            <div class="alert-buttons-grid mt-16">
+              <button class="alert-trigger-card follow" data-alert-type="follow">
+                <span class="emoji">💜</span>
+                <strong>Новый фолловер</strong>
+                <span>+ время в сабатоне</span>
+              </button>
+              <button class="alert-trigger-card sub" data-alert-type="sub">
+                <span class="emoji">⭐</span>
+                <strong>Подписка (Sub)</strong>
+                <span>Праздничный звук</span>
+              </button>
+              <button class="alert-trigger-card donate" data-alert-type="donate">
+                <span class="emoji">💰</span>
+                <strong>Донат</strong>
+                <span>Обновляет полосу цели</span>
+              </button>
+              <button class="alert-trigger-card raid" data-alert-type="raid">
+                <span class="emoji">🚀</span>
+                <strong>Рейд зрителей</strong>
+                <span>Эффект волны</span>
+              </button>
+              <button class="alert-trigger-card gift" data-alert-type="gift">
+                <span class="emoji">🎁</span>
+                <strong>Подарочные сабы</strong>
+                <span>Золотой всплеск</span>
+              </button>
+            </div>
+
+            <div class="form-grid mt-24">
+              <div class="field">
+                <label>Имя пользователя</label>
+                <input type="text" id="alert-user-input" value="CyberFox_RU" />
+              </div>
+              <div class="field">
+                <label>Сумма / Кол-во</label>
+                <input type="number" id="alert-amount-input" value="500" />
+              </div>
+              <div class="field span-2">
+                <label>Текст сообщения</label>
+                <input type="text" id="alert-message-input" value="Спасибо за крутой стрим! Продолжай в том же духе!" />
+              </div>
+              <div class="field">
+                <label>Длительность показа (сек)</label>
+                <input type="number" id="alert-duration-input" min="2" max="15" value="5" />
+              </div>
+              <div class="field">
+                <label>Звуковой эффект</label>
+                <label class="toggle-chip inline">
+                  <input type="checkbox" id="alert-sound-toggle" checked />
+                  <span>Включить звук алертов</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>📜 История событий</h2>
+              <button id="clear-events-btn" class="btn btn-sm btn-ghost">Очистить</button>
+            </div>
+            <ul id="full-events-list" class="events-list tall"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: GOALS & POLLS -->
+      <section id="tab-goals" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>🎯 Полоса цели (Goal Bar)</h2>
+            </div>
+            <div class="goal-widget large">
+              <div class="goal-meta">
+                <span id="goal-preview-title">Сбор на новый микрофон</span>
+                <span id="goal-preview-nums">3 450 / 5 000 ₽</span>
+              </div>
+              <div class="progress-track lg">
+                <div id="goal-preview-fill" class="progress-fill" style="width: 69%"></div>
+              </div>
+              <div id="goal-percent-label" class="goal-percent">69%</div>
+            </div>
+
+            <div class="form-grid mt-24">
+              <div class="field span-2">
+                <label>Название цели</label>
+                <input type="text" id="goal-title-input" value="Сбор на новый микрофон" />
+              </div>
+              <div class="field">
+                <label>Текущее значение</label>
+                <input type="number" id="goal-current-input" value="3450" />
+              </div>
+              <div class="field">
+                <label>Цель</label>
+                <input type="number" id="goal-target-input" value="5000" />
+              </div>
+              <div class="field">
+                <label>Единица измерения</label>
+                <input type="text" id="goal-unit-input" value="₽" />
+              </div>
+            </div>
+            <div class="btn-row mt-16">
+              <button id="save-goal-btn" class="btn btn-primary">Сохранить цель</button>
+              <button class="btn" data-goal-add="100">+100</button>
+              <button class="btn" data-goal-add="500">+500</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>📊 Опрос в чате (Poll)</h2>
+              <span id="poll-status-badge" class="pill accent">Активен</span>
+            </div>
+            <div id="poll-question-view" class="poll-question">В какую игру идём дальше?</div>
+            <div id="poll-options-view" class="poll-options"></div>
+            <div class="btn-row mt-16">
+              <button id="poll-toggle-btn" class="btn btn-primary">Завершить опрос</button>
+              <button id="poll-reset-btn" class="btn">Сбросить голоса</button>
+            </div>
+
+            <hr class="divider" />
+            <div class="field">
+              <label>Новый вопрос</label>
+              <input type="text" id="poll-question-input" placeholder="Например: Делаем рейд?" />
+            </div>
+            <div class="field mt-8">
+              <label>Варианты (по одному на строку)</label>
+              <textarea id="poll-options-input" rows="3" placeholder="Да, погнали!&#10;Нет, ещё 30 минут&#10;Свой вариант в чате"></textarea>
+            </div>
+            <button id="poll-create-btn" class="btn mt-12">Создать опрос</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SOUNDBOARD & TICKER -->
+      <section id="tab-soundboard" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>🔊 Звуковая панель (Soundboard)</h2>
+              <span class="muted">Web Audio Synth</span>
+            </div>
+            <div class="sound-grid">
+              <button class="sound-btn" data-sound="fanfare">🎺<span>Фанфары</span></button>
+              <button class="sound-btn" data-sound="coin">🪙<span>Монетка</span></button>
+              <button class="sound-btn" data-sound="levelup">⬆️<span>Level Up</span></button>
+              <button class="sound-btn" data-sound="bell">🔔<span>Колокол</span></button>
+              <button class="sound-btn" data-sound="bass">💥<span>Бас-дроп</span></button>
+              <button class="sound-btn" data-sound="error">❌<span>Ошибка</span></button>
+              <button class="sound-btn" data-sound="laser">🔫<span>Лазер</span></button>
+              <button class="sound-btn" data-sound="pop">🫧<span>Чпоньк</span></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>📰 Бегущая строка и соцсети</h2>
+            </div>
+            <div class="ticker-preview">
+              <div class="ticker-badge">LIVE</div>
+              <div class="ticker-track">
+                <div id="ticker-preview-text" class="ticker-text">
+                  Подписывайся на Telegram: @streampulse • Discord: discord.gg/streampulse • Следующий стрим завтра в 19:00 МСК!
+                </div>
+              </div>
+            </div>
+            <div class="field mt-16">
+              <label>Текст бегущей строки</label>
+              <textarea id="ticker-input" rows="3">Подписывайся на Telegram: @streampulse • Discord: discord.gg/streampulse • Следующий стрим завтра в 19:00 МСК!</textarea>
+            </div>
+            <div class="btn-row mt-12">
+              <button id="save-ticker-btn" class="btn btn-primary">Обновить строку</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: OBS WIDGETS -->
+      <section id="tab-obs" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>🎥 Ссылки для OBS Studio (Browser Source)</h2>
+          </div>
+          <p class="muted">Добавьте нужный виджет как <strong>Браузер (Browser Source)</strong> в OBS с прозрачным фоном. Все изменения из панели управления синхронизируются мгновенно в реальном времени!</p>
+          <div id="obs-links-list" class="obs-links-list mt-16"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
