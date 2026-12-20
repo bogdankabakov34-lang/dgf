@@ -48,7 +48,7 @@ const DEFAULT_STATE = {
     font: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     alertAnim: 'pop',
     alertPos: 'top-right',
-    obsOpacity: 60,
+    obsOpacity: 0,
     customCss: '',
   },
   events: [
@@ -630,11 +630,15 @@ function applyCustomization() {
   }
 
   // OBS background opacity for chat/goals
-  const alpha = (Number(c.obsOpacity ?? 60) / 100).toFixed(2);
+  const urlBg = new URLSearchParams(window.location.search).get('bg');
+  const effectiveOpacity = urlBg !== null ? Number(urlBg) : Number(c.obsOpacity ?? 0);
+  const alpha = (Math.max(0, Math.min(100, effectiveOpacity)) / 100).toFixed(2);
   const obsChat = document.getElementById('obs-chat-list');
-  if (obsChat) obsChat.style.background = `rgba(14,14,16,${alpha})`;
+  if (obsChat) {
+    obsChat.style.setProperty('background', Number(alpha) === 0 ? 'transparent' : `rgba(14,14,16,${alpha})`, 'important');
+  }
   const obsGoal = document.querySelector('#overlay-root .goal-widget');
-  if (obsGoal) obsGoal.style.background = `rgba(14,14,16,${alpha})`;
+  if (obsGoal) obsGoal.style.background = Number(alpha) === 0 ? 'transparent' : `rgba(14,14,16,${alpha})`;
 
   // Dynamic gradient on progress bars
   document.querySelectorAll('.progress-fill').forEach((el) => {
@@ -681,6 +685,7 @@ function renderAll() {
    OBS Overlay Mode (?overlay=...)
    ========================================================= */
 function initOverlayMode(mode) {
+  document.documentElement.classList.add('overlay-mode');
   document.body.classList.add('overlay-mode');
   document.getElementById('app-shell')?.classList.add('hidden');
   const root = document.getElementById('overlay-root');
@@ -689,8 +694,9 @@ function initOverlayMode(mode) {
   if (mode === 'timer') {
     root.innerHTML = `<div id="obs-timer-display" class="timer-display xl timer-neon">00:00:00</div>`;
   } else if (mode === 'chat') {
-    root.innerHTML = `<div id="obs-chat-list" class="chat-feed full" style="background:rgba(14,14,16,0.55);border:none;max-width:420px;height:calc(100vh - 48px);"></div>`;
     const urlParams = new URLSearchParams(window.location.search);
+    const fontSize = Math.max(12, Math.min(48, Number(urlParams.get('font')) || 22));
+    root.innerHTML = `<div id="obs-chat-list" class="chat-feed full" style="font-size:${fontSize}px;"></div>`;
     const chan = (urlParams.get('channel') || state.twitchChannel || '').trim();
     const isDemo = urlParams.get('demo') === '1';
     if (chan && chan !== 'ВАШ_КАНАЛ') {
