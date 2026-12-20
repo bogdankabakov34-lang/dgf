@@ -40,6 +40,16 @@ const DEFAULT_STATE = {
     ],
   },
   ticker: 'Подписывайся на Telegram: @streampulse • Discord: discord.gg/streampulse • Следующий стрим завтра в 19:00 МСК!',
+  custom: {
+    accent: '#9146ff',
+    secondary: '#00f0ff',
+    radius: 12,
+    font: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    alertAnim: 'pop',
+    alertPos: 'top-right',
+    obsOpacity: 60,
+    customCss: '',
+  },
   events: [
     { type: 'follow', user: 'PixelKnight', text: 'подписался на канал', time: '12:04' },
     { type: 'donate', user: 'Elena_GG', text: 'задонатила 500 ₽ — «Топ стрим!»', time: '12:09' },
@@ -58,6 +68,7 @@ function loadState() {
       timer: { ...DEFAULT_STATE.timer, ...(parsed.timer || {}) },
       goal: { ...DEFAULT_STATE.goal, ...(parsed.goal || {}) },
       poll: { ...DEFAULT_STATE.poll, ...(parsed.poll || {}) },
+      custom: { ...DEFAULT_STATE.custom, ...(parsed.custom || {}) },
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -252,8 +263,9 @@ function processAlertQueue() {
 
   if (state.alertSound) playSound(item.sound);
 
+  const anim = state.custom?.alertAnim || 'pop';
   const el = document.createElement('div');
-  el.className = `alert-banner ${item.type}`;
+  el.className = `alert-banner ${item.type} ${anim !== 'pop' ? `anim-${anim}` : ''}`;
   el.innerHTML = `
     <div class="alert-banner-icon">${item.icon}</div>
     <div>
@@ -584,7 +596,71 @@ function renderObsLinks() {
   });
 }
 
+const THEME_PRESETS = {
+  twitch:  { accent: '#9146ff', secondary: '#00f0ff' },
+  cyber:   { accent: '#ff2a85', secondary: '#00f0ff' },
+  emerald: { accent: '#00e676', secondary: '#00b8d4' },
+  sunset:  { accent: '#ff9100', secondary: '#ff2a85' },
+  ice:     { accent: '#2979ff', secondary: '#80d8ff' },
+};
+
+function applyCustomization() {
+  const c = state.custom || DEFAULT_STATE.custom;
+  const root = document.documentElement;
+  root.style.setProperty('--accent', c.accent);
+  root.style.setProperty('--accent-hover', c.accent);
+  root.style.setProperty('--accent-soft', `${c.accent}29`);
+  root.style.setProperty('--cyan', c.secondary);
+  root.style.setProperty('--radius', `${c.radius}px`);
+  root.style.setProperty('--font', c.font);
+
+  // Alert host position
+  const host = document.getElementById('stage-alert-host');
+  if (host) {
+    host.classList.remove('pos-top-right', 'pos-top-left', 'pos-top-center', 'pos-bottom-center');
+    host.classList.add(`pos-${c.alertPos || 'top-right'}`);
+  }
+
+  // OBS background opacity for chat/goals
+  const alpha = (Number(c.obsOpacity ?? 60) / 100).toFixed(2);
+  const obsChat = document.getElementById('obs-chat-list');
+  if (obsChat) obsChat.style.background = `rgba(14,14,16,${alpha})`;
+  const obsGoal = document.querySelector('#overlay-root .goal-widget');
+  if (obsGoal) obsGoal.style.background = `rgba(14,14,16,${alpha})`;
+
+  // Dynamic gradient on progress bars
+  document.querySelectorAll('.progress-fill').forEach((el) => {
+    el.style.background = `linear-gradient(90deg, ${c.accent}, ${c.secondary})`;
+  });
+
+  // Custom CSS injection
+  let styleTag = document.getElementById('custom-css-inject');
+  if (!styleTag) {
+    styleTag = document.createElement('style');
+    styleTag.id = 'custom-css-inject';
+    document.head.appendChild(styleTag);
+  }
+  styleTag.textContent = c.customCss || '';
+
+  // Sync UI inputs
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal('custom-accent', c.accent);
+  setText('custom-accent-val', c.accent);
+  setVal('custom-secondary', c.secondary);
+  setText('custom-secondary-val', c.secondary);
+  setVal('custom-radius', c.radius);
+  setText('custom-radius-val', `${c.radius}px`);
+  setVal('custom-font', c.font);
+  setVal('custom-alert-anim', c.alertAnim);
+  setVal('custom-alert-pos', c.alertPos);
+  setVal('custom-obs-opacity', c.obsOpacity);
+  setText('custom-opacity-val', `${c.obsOpacity}%`);
+  const cssInp = document.getElementById('custom-css-input');
+  if (cssInp && document.activeElement !== cssInp) cssInp.value = c.customCss || '';
+}
+
 function renderAll() {
+  applyCustomization();
   renderStatsAndLive();
   renderTimer();
   renderGoals();
@@ -633,6 +709,7 @@ function switchTab(tab) {
     alerts: 'Оповещения и события',
     goals: 'Цели и Опросы',
     soundboard: 'Звуковая панель и строка',
+    customize: 'Кастомизация и темы',
     obs: 'Виджеты для OBS Studio',
   };
   setText('page-title', titles[tab] || 'StreamPulse');
@@ -837,6 +914,99 @@ function bindEvents() {
     state.ticker = document.getElementById('ticker-input').value.trim() || 'StreamPulse LIVE';
     saveState();
     renderStatsAndLive();
+  });
+
+  // Customization
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = THEME_PRESETS[btn.dataset.preset];
+      if (!p) return;
+      state.custom.accent = p.accent;
+      state.custom.secondary = p.secondary;
+      saveState();
+      applyCustomization();
+    });
+  });
+  document.getElementById('custom-accent')?.addEventListener('input', (e) => {
+    state.custom.accent = e.target.value;
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('custom-secondary')?.addEventListener('input', (e) => {
+    state.custom.secondary = e.target.value;
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('custom-radius')?.addEventListener('input', (e) => {
+    state.custom.radius = Number(e.target.value);
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('custom-font')?.addEventListener('change', (e) => {
+    state.custom.font = e.target.value;
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('custom-alert-anim')?.addEventListener('change', (e) => {
+    state.custom.alertAnim = e.target.value;
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('custom-alert-pos')?.addEventListener('change', (e) => {
+    state.custom.alertPos = e.target.value;
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('custom-obs-opacity')?.addEventListener('input', (e) => {
+    state.custom.obsOpacity = Number(e.target.value);
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('apply-css-btn')?.addEventListener('click', () => {
+    state.custom.customCss = document.getElementById('custom-css-input').value;
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('clear-css-btn')?.addEventListener('click', () => {
+    state.custom.customCss = '';
+    document.getElementById('custom-css-input').value = '';
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('reset-theme-btn')?.addEventListener('click', () => {
+    state.custom = structuredClone(DEFAULT_STATE.custom);
+    saveState();
+    applyCustomization();
+  });
+  document.getElementById('export-config-btn')?.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'streampulse-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById('import-config-input')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        state = {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          timer: { ...DEFAULT_STATE.timer, ...(parsed.timer || {}) },
+          goal: { ...DEFAULT_STATE.goal, ...(parsed.goal || {}) },
+          poll: { ...DEFAULT_STATE.poll, ...(parsed.poll || {}) },
+          custom: { ...DEFAULT_STATE.custom, ...(parsed.custom || {}) },
+        };
+        saveState();
+        renderAll();
+      } catch {}
+    };
+    reader.readAsText(file);
   });
 
   // Cross-tab sync

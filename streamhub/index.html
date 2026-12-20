@@ -45,6 +45,9 @@
         <button class="nav-item" data-tab="soundboard">
           <span class="nav-icon">🔊</span><span>Звуки и Строка</span>
         </button>
+        <button class="nav-item" data-tab="customize">
+          <span class="nav-icon">🎨</span><span>Кастомизация</span>
+        </button>
         <button class="nav-item" data-tab="obs">
           <span class="nav-icon">🎥</span><span>OBS Виджеты</span>
         </button>
@@ -476,6 +479,124 @@
             </div>
             <div class="btn-row mt-12">
               <button id="save-ticker-btn" class="btn btn-primary">Обновить строку</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: CUSTOMIZE -->
+      <section id="tab-customize" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>🎨 Темы и цвета</h2>
+              <button id="reset-theme-btn" class="btn btn-sm btn-ghost">Сбросить</button>
+            </div>
+            <div class="field">
+              <label>Готовые пресеты</label>
+              <div class="preset-grid">
+                <button class="preset-btn" data-preset="twitch">
+                  <span class="swatch" style="background:linear-gradient(135deg,#9146ff,#00f0ff)"></span>
+                  Twitch
+                </button>
+                <button class="preset-btn" data-preset="cyber">
+                  <span class="swatch" style="background:linear-gradient(135deg,#ff2a85,#00f0ff)"></span>
+                  Cyberpunk
+                </button>
+                <button class="preset-btn" data-preset="emerald">
+                  <span class="swatch" style="background:linear-gradient(135deg,#00e676,#00b8d4)"></span>
+                  Emerald
+                </button>
+                <button class="preset-btn" data-preset="sunset">
+                  <span class="swatch" style="background:linear-gradient(135deg,#ff9100,#ff2a85)"></span>
+                  Sunset
+                </button>
+                <button class="preset-btn" data-preset="ice">
+                  <span class="swatch" style="background:linear-gradient(135deg,#2979ff,#80d8ff)"></span>
+                  Ice Blue
+                </button>
+              </div>
+            </div>
+
+            <div class="form-grid mt-16">
+              <div class="field">
+                <label>Основной акцент</label>
+                <div class="color-field">
+                  <input type="color" id="custom-accent" value="#9146ff" />
+                  <span id="custom-accent-val" class="mono muted">#9146ff</span>
+                </div>
+              </div>
+              <div class="field">
+                <label>Вторичный цвет</label>
+                <div class="color-field">
+                  <input type="color" id="custom-secondary" value="#00f0ff" />
+                  <span id="custom-secondary-val" class="mono muted">#00f0ff</span>
+                </div>
+              </div>
+              <div class="field">
+                <label>Скругление углов: <span id="custom-radius-val">12px</span></label>
+                <input type="range" id="custom-radius" min="0" max="24" value="12" />
+              </div>
+              <div class="field">
+                <label>Шрифт интерфейса</label>
+                <select id="custom-font">
+                  <option value="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">Современный (Inter / Sans)</option>
+                  <option value="'JetBrains Mono', ui-monospace, SFMono-Regular, monospace">Моноширинный (Code / Mono)</option>
+                  <option value="'Trebuchet MS', 'Segoe UI', sans-serif">Округлый (Display)</option>
+                </select>
+              </div>
+            </div>
+
+            <hr class="divider" />
+            <div class="form-grid">
+              <div class="field">
+                <label>Анимация алертов</label>
+                <select id="custom-alert-anim">
+                  <option value="pop">Всплытие (Pop)</option>
+                  <option value="slide">Выезд сбоку (Slide)</option>
+                  <option value="zoom">Увеличение (Zoom)</option>
+                  <option value="glitch">Глитч (Glitch)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Позиция алертов</label>
+                <select id="custom-alert-pos">
+                  <option value="top-right">Сверху справа</option>
+                  <option value="top-center">Сверху по центру</option>
+                  <option value="top-left">Сверху слева</option>
+                  <option value="bottom-center">Снизу по центру</option>
+                </select>
+              </div>
+              <div class="field span-2">
+                <label>Прозрачность фона виджетов OBS: <span id="custom-opacity-val">60%</span></label>
+                <input type="range" id="custom-obs-opacity" min="0" max="100" value="60" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>🧩 Свой CSS и Профиль</h2>
+            </div>
+            <p class="muted">Добавьте любой собственный CSS — он применится мгновенно к панели и ко всем открытым OBS-виджетам.</p>
+            <div class="field mt-12">
+              <label>Пользовательский CSS</label>
+              <textarea id="custom-css-input" rows="7" class="mono" placeholder=".timer-display { letter-spacing: 6px; }&#10;.alert-banner { border-width: 3px; }"></textarea>
+            </div>
+            <div class="btn-row mt-12">
+              <button id="apply-css-btn" class="btn btn-primary">Применить CSS</button>
+              <button id="clear-css-btn" class="btn btn-ghost">Очистить</button>
+            </div>
+
+            <hr class="divider" />
+            <h3>Экспорт / Импорт настроек</h3>
+            <p class="muted">Сохраните всю конфигурацию (таймер, цели, опрос, тему, CSS) в JSON-файл или перенесите на другой ПК.</p>
+            <div class="btn-row mt-12">
+              <button id="export-config-btn" class="btn">⬇ Экспорт JSON</button>
+              <label class="btn" style="cursor:pointer;">
+                ⬆ Импорт JSON
+                <input type="file" id="import-config-input" accept="application/json" style="display:none;" />
+              </label>
             </div>
           </div>
         </div>
