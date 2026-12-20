@@ -15,6 +15,7 @@ const DEFAULT_STATE = {
   alertSound: true,
   alertDuration: 5,
   simEnabled: true,
+  twitchChannel: '',
   timer: {
     mode: 'countdown', // countdown | stopwatch | subathon
     seconds: 5400,
@@ -381,6 +382,9 @@ function connectTwitchIRC(chan) {
   const clean = chan.trim().toLowerCase().replace(/^#/, '');
   if (!clean) return;
   twitchChannel = clean;
+  state.twitchChannel = clean;
+  saveState();
+  renderObsLinks();
   const statusEl = document.getElementById('twitch-conn-status');
   const badgeEl = document.getElementById('chat-channel-badge');
   if (statusEl) statusEl.textContent = `Статус: Подключение к #${clean}...`;
@@ -429,6 +433,9 @@ function connectTwitchIRC(chan) {
 
 function disconnectTwitchIRC() {
   twitchChannel = null;
+  state.twitchChannel = '';
+  saveState();
+  renderObsLinks();
   if (twitchWs) {
     try { twitchWs.close(); } catch {}
     twitchWs = null;
@@ -561,16 +568,17 @@ function renderObsLinks() {
   const host = document.getElementById('obs-links-list');
   if (!host) return;
   const base = window.location.href.split('?')[0];
+  const ch = state.twitchChannel ? `&channel=${encodeURIComponent(state.twitchChannel)}` : '';
   const widgets = [
-    { key: 'timer', name: '⏱️ Таймер / Сабатон', size: '500 × 160' },
-    { key: 'chat', name: '💬 Живой чат', size: '420 × 600' },
-    { key: 'alerts', name: '🔔 Оповещения (Алерты)', size: '600 × 220' },
-    { key: 'goals', name: '🎯 Полоса цели', size: '520 × 120' },
-    { key: 'ticker', name: '📰 Бегущая строка', size: '1280 × 60' },
+    { key: 'timer', name: '⏱️ Таймер / Сабатон', size: '500 × 160', extra: '' },
+    { key: 'chat', name: '💬 Живой чат', size: '420 × 600', extra: ch || '&channel=ВАШ_КАНАЛ' },
+    { key: 'alerts', name: '🔔 Оповещения (Алерты)', size: '600 × 220', extra: '' },
+    { key: 'goals', name: '🎯 Полоса цели', size: '520 × 120', extra: '' },
+    { key: 'ticker', name: '📰 Бегущая строка', size: '1280 × 60', extra: '' },
   ];
   host.innerHTML = widgets
     .map((w) => {
-      const url = `${base}?overlay=${w.key}`;
+      const url = `${base}?overlay=${w.key}${w.extra}`;
       return `<div class="obs-row">
         <div>
           <strong>${w.name}</strong>
@@ -682,6 +690,19 @@ function initOverlayMode(mode) {
     root.innerHTML = `<div id="obs-timer-display" class="timer-display xl timer-neon">00:00:00</div>`;
   } else if (mode === 'chat') {
     root.innerHTML = `<div id="obs-chat-list" class="chat-feed full" style="background:rgba(14,14,16,0.55);border:none;max-width:420px;height:calc(100vh - 48px);"></div>`;
+    const urlParams = new URLSearchParams(window.location.search);
+    const chan = (urlParams.get('channel') || state.twitchChannel || '').trim();
+    const isDemo = urlParams.get('demo') === '1';
+    if (chan && chan !== 'ВАШ_КАНАЛ') {
+      connectTwitchIRC(chan);
+    } else if (!isDemo) {
+      addChatMessage({
+        user: 'PulseBot',
+        text: 'Укажите канал в URL: ?overlay=chat&channel=имя_канала',
+        role: 'bot',
+        color: '#2d7ff9',
+      }, false);
+    }
   } else if (mode === 'alerts') {
     root.innerHTML = `<div id="obs-alert-host" class="stage-alert-host" style="position:relative;top:0;right:0;"></div>`;
   } else if (mode === 'goals') {
@@ -1050,7 +1071,9 @@ function startLoops() {
   }, 1000);
 
   // Demo Chat & Viewer fluctuation
+  const isChatOverlayNoDemo = overlayParam === 'chat' && params.get('demo') !== '1';
   setInterval(() => {
+    if (isChatOverlayNoDemo) return;
     if (!state.simEnabled || !state.live || twitchChannel) return;
     const u = DEMO_USERS[Math.floor(Math.random() * DEMO_USERS.length)];
     const line = DEMO_LINES[Math.floor(Math.random() * DEMO_LINES.length)];

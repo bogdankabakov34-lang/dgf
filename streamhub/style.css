@@ -204,6 +204,7 @@ body.overlay-mode {
   cursor: pointer;
   font-weight: 600;
   font-size: 13px;
+  text-decoration: none;
   transition: 0.15s ease;
 }
 .btn:hover { background: #32323a; }
