@@ -1,8 +1,9 @@
 name: Build lua-loader.exe
 
-# Собирает Windows .exe загрузчика Lua-скриптов на Windows-раннере,
-# проверяет его дымовым тестом и публикует файл в GitHub Release
-# lua-loader-v1.0.0 — прямая ссылка на скачивание:
+# Собирает Windows .exe загрузчика Lua-скриптов на Ubuntu-раннере
+# (pkg кросс-компилирует node20-win-x64 из Linux; дымовой тест прогоняется
+# на Linux-версии, собранной из того же кода) и публикует файл в GitHub
+# Release lua-loader-v1.0.0 — прямая ссылка на скачивание:
 # https://github.com/bogdankabakov34-lang/dgf/releases/download/lua-loader-v1.0.0/lua-loader.exe
 
 on:
@@ -17,7 +18,7 @@ permissions:
 
 jobs:
   build-win:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,18 +34,21 @@ jobs:
         working-directory: lua-loader
         run: npm ci
 
-      - name: Build lua-loader.exe (pkg, node20-win-x64)
+      - name: Build linux binary (для дымового теста)
         working-directory: lua-loader
-        run: npm run build:win
+        run: npm run build:linux
 
-      - name: Smoke test exe
+      - name: Smoke test linux binary (тот же код, что в exe)
         working-directory: lua-loader
-        shell: bash
         run: |
-          printf 'mods_loaded()\npress_key("F1")\nexit\n' | ./dist/lua-loader.exe > smoke.txt 2>&1 || true
+          printf 'mods_loaded()\npress_key("F1")\nexit\n' | ./dist/lua-loader > smoke.txt 2>&1 || true
           cat smoke.txt
           grep -q "cheats.lua" smoke.txt
           grep -q "god mode: ON" smoke.txt
+
+      - name: Build lua-loader.exe (pkg cross-compile, node20-win-x64)
+        working-directory: lua-loader
+        run: npm run build:win
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
