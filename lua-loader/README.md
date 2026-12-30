@@ -41,6 +41,17 @@ npm run build:linux   # dist/lua-loader (Linux x64)
 В exe встроены примеры модов из `mods/*.lua` (поле `pkg.assets`
 в `package.json`), Node.js отдельно не нужен.
 
+Альтернатива — Bun (кросс-компиляция Windows exe из Linux одной командой).
+После правок в `mods/` сначала перегенерируйте `embedded-mods.js`:
+
+```bash
+node scripts/embed-mods.js
+bun build --compile --minify --target=bun-windows-x64 loader.js --outfile dist/lua-loader.exe
+```
+
+> Готовый релизный `lua-loader.exe` собран именно так (Bun compile):
+> один самодостаточный файл ~156 МБ, рантайм уже внутри, ничего ставить не надо.
+
 ## REPL
 
 Команды из stdin выполняются как Lua-код:

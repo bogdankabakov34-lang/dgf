@@ -15,11 +15,20 @@ const path = require('path');
 const readline = require('readline');
 const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
 
-// --- Пути для node-режима и exe-сборки (pkg) ---
+// --- Пути для node-режима и exe-сборки (pkg / Bun compile) ---
 // В exe рядом с файлом может лежать своя папка mods/ — она в приоритете.
 // Если её нет, используются встроенные в exe примеры модов.
-const IS_EXE = Boolean(process.pkg);
+const IS_EXE = Boolean(process.pkg) || typeof Bun !== 'undefined';
 const EXE_DIR = IS_EXE ? path.dirname(process.execPath) : __dirname;
+
+// Встроенные примеры модов (для exe-сборок, где папки mods/ рядом нет).
+// Файл генерируется scripts/embed-mods.js из mods/*.lua.
+let EMBEDDED_MODS = {};
+try {
+  EMBEDDED_MODS = require('./embedded-mods.js');
+} catch (e) {
+  EMBEDDED_MODS = {};
+}
 const BUNDLED_MODS_DIR = path.join(__dirname, 'mods');
 const EXTERNAL_MODS_DIR = path.join(EXE_DIR, 'mods');
 
@@ -219,19 +228,13 @@ function runLuaString(code) {
 // ---------------------------------------------------------------------------
 // Загрузка модов
 // ---------------------------------------------------------------------------
-function loadMod(filePath) {
-  const abs = resolveModPath(filePath);
-  if (!fs.existsSync(abs)) {
-    console.error(`[loader] mod not found: ${filePath}`);
-    return false;
-  }
-
+function loadModFromCode(modName, code) {
   const prevMod = game.currentMod;
-  game.currentMod = path.basename(abs);
+  game.currentMod = modName;
   lua.lua_pushstring(L, to_luastring(game.currentMod));
   lua.lua_setglobal(L, to_luastring('__current_mod'));
 
-  const loadStatus = lauxlib.luaL_loadfile(L, to_luastring(abs));
+  const loadStatus = lauxlib.luaL_loadstring(L, to_luastring(code));
   if (loadStatus !== lua.LUA_OK) {
     console.error(`[loader] ${game.currentMod}: ${to_jsstring(lua.lua_tostring(L, -1))}`);
     lua.lua_pop(L, 1);
@@ -255,9 +258,31 @@ function loadMod(filePath) {
   return true;
 }
 
+function loadMod(filePath) {
+  const abs = resolveModPath(filePath);
+  if (fs.existsSync(abs)) {
+    return loadModFromCode(path.basename(abs), fs.readFileSync(abs, 'utf8'));
+  }
+  // Файла на диске нет (чистый exe без папки mods/) — встроенный мод?
+  const embeddedCode = EMBEDDED_MODS[path.basename(filePath)];
+  if (embeddedCode !== undefined) {
+    return loadModFromCode(path.basename(filePath), embeddedCode);
+  }
+  console.error(`[loader] mod not found: ${filePath}`);
+  return false;
+}
+
 function loadAllMods() {
   const modsDir = getModsDir();
   if (!fs.existsSync(modsDir)) {
+    // Папки mods/ нет (exe без внешних модов) — встроенные примеры
+    const embeddedNames = Object.keys(EMBEDDED_MODS).sort();
+    if (embeddedNames.length > 0) {
+      for (const name of embeddedNames) {
+        loadMod(name);
+      }
+      return;
+    }
     console.log('[loader] mods/ folder not found, nothing to load');
     return;
   }
