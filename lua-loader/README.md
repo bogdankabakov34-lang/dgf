@@ -17,7 +17,7 @@ npm start
 ## Готовый Windows .exe
 
 Скачать готовую сборку можно с GitHub Release (собирается автоматически
-GitHub Actions из `.github/workflows/build-exe.yml`):
+GitHub Actions из `.github/workflows/build-lua-loader-exe.yml`):
 
 https://github.com/bogdankabakov34-lang/dgf/releases/download/lua-loader-v1.0.0/lua-loader.exe
 

@@ -9,7 +9,7 @@ on:
   push:
     paths:
       - "lua-loader/**"
-      - ".github/workflows/build-exe.yml"
+      - ".github/workflows/build-lua-loader-exe.yml"
   workflow_dispatch:
 
 permissions:
